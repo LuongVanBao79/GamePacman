@@ -17,36 +17,26 @@ public class ModeSelectionActivity extends AppCompatActivity {
         Button btnMode2 = findViewById(R.id.btnMode2);
         Button btnMode3 = findViewById(R.id.btnMode3);
 
-        btnClassicMode.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                // Chuyển sang GameActivity cho chế độ Classic
-                Intent intent = new Intent(ModeSelectionActivity.this, GameActivity.class);
-                // Bạn có thể truyền thêm dữ liệu về chế độ chơi nếu cần
-                // intent.putExtra("GAME_MODE", "CLASSIC");
-                startActivity(intent);
-                finish(); // Đóng ModeSelectionActivity sau khi chọn
-            }
+        btnClassicMode.setOnClickListener(v -> {
+            Intent intent = new Intent(ModeSelectionActivity.this, GameActivity.class);
+            intent.putExtra("GAME_MODE", Control.GameMode.CLASSIC.name());
+            startActivity(intent);
+            finish();
         });
 
-        btnMode2.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ModeSelectionActivity.this, GameActivity.class);
-                intent.putExtra("GAME_MODE", "TIME_MODE"); // Hoặc một hằng số
-                // Bạn có thể truyền thêm thời gian giới hạn nếu người chơi được chọn
-                // intent.putExtra("TIME_LIMIT_SECONDS", 180); // Ví dụ: 3 phút
-                startActivity(intent);
-                finish();
-            }
+        btnMode2.setOnClickListener(v -> {
+            Intent intent = new Intent(ModeSelectionActivity.this, GameActivity.class);
+            intent.putExtra("GAME_MODE", Control.GameMode.TIME.name());
+            startActivity(intent);
+            finish();
         });
 
-        btnMode3.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                // Xử lý cho Chế độ 3 khi bạn đã sẵn sàng
-            }
+        btnMode3.setOnClickListener(v -> {
+            Intent intent = new Intent(ModeSelectionActivity.this, GameActivity.class);
+            intent.putExtra("GAME_MODE", Control.GameMode.DELAY.name());
+            startActivity(intent);
+            finish();
         });
+
     }
 }
-

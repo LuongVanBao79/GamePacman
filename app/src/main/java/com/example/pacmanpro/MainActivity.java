@@ -1,10 +1,10 @@
 package com.example.pacmanpro;
 
+import android.media.MediaPlayer;
 import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import android.content.Intent;
-import android.media.MediaPlayer;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -13,7 +13,7 @@ import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 
 public class MainActivity extends AppCompatActivity {
 
-    MediaPlayer mp;
+    private MediaPlayer mediaPlayer;  // MediaPlayer dùng cho nhạc nền
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -22,10 +22,7 @@ public class MainActivity extends AppCompatActivity {
 
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
 
-        mp = MediaPlayer.create(this, R.raw.pacman_intro);
-
         ImageView iv1 = findViewById(R.id.iv1);
-
         Glide.with(this)
                 .asGif()
                 .load(R.drawable.pacman)
@@ -33,8 +30,6 @@ public class MainActivity extends AppCompatActivity {
                 .into(iv1);
 
         Button play = findViewById(R.id.btnPlay);
-        Button settings = findViewById(R.id.btnSettings);
-        Button about = findViewById(R.id.btnAbout);
         Button exit = findViewById(R.id.btnExit);
 
         play.setOnClickListener(new View.OnClickListener() {
@@ -44,7 +39,6 @@ public class MainActivity extends AppCompatActivity {
                 startActivity(i);
             }
         });
-
 
         exit.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -57,12 +51,31 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        mp.start();
+        // Khởi tạo MediaPlayer và phát nhạc khi Activity hiển thị
+        if (mediaPlayer == null) {
+            mediaPlayer = MediaPlayer.create(this, R.raw.pacman_intro); // thay R.raw.intro bằng file nhạc của bạn
+            mediaPlayer.setLooping(true); // lặp nhạc liên tục
+        }
+        mediaPlayer.start();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        mp.stop();
+        // Dừng nhạc khi Activity không còn hiển thị
+        if (mediaPlayer != null && mediaPlayer.isPlaying()) {
+            mediaPlayer.pause();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // Giải phóng MediaPlayer khi Activity bị destroy
+        if (mediaPlayer != null) {
+            mediaPlayer.stop();
+            mediaPlayer.release();
+            mediaPlayer = null;
+        }
     }
 }

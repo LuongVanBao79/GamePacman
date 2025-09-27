@@ -12,6 +12,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.PacmanPro"
         tools:targetApi="31">
+
         <activity
             android:name=".ModeSelectionActivity"
             android:exported="false"/>

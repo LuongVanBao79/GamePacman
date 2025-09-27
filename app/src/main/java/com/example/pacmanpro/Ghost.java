@@ -145,6 +145,7 @@ public class Ghost extends GameObject {
 
                     if (column == 13 && row == 14) {
                         setModeMove(ModeMove.NORMAL);
+                        pacman.frozen = false;         // mở khóa pacman khi ghost đã về nhà
                         return;
                     }
                 }
@@ -167,6 +168,21 @@ public class Ghost extends GameObject {
         if (eat) {
             eat = false;
         }
+
+//        if (isCollision(pacman.x, pacman.y)) {
+//            if (modemove == ModeMove.SCARE) {
+//                pacman.count++;
+//                pacman.score += pacman.count * 200;
+//                setModeMove(ModeMove.BACK);
+//                control.getSound().play(control.getSound().eatGhost);
+//                control.getThread().delay();
+//                eat = true;
+//            } else if (modemove != ModeMove.BACK) {
+//                control.getThread().delay();
+//                pacman.live --;
+//                control.resetPosition();
+//            }
+//        }
         if (isCollision(pacman.x, pacman.y)) {
             if (modemove == ModeMove.SCARE) {
                 pacman.count++;
@@ -176,9 +192,15 @@ public class Ghost extends GameObject {
                 control.getThread().delay();
                 eat = true;
             } else if (modemove != ModeMove.BACK) {
-                control.getThread().delay();
-                pacman.live --;
-                control.resetPosition();
+                if (Control.gameMode == Control.GameMode.DELAY) {
+                    pacman.score -= 50;       // trừ 50 điểm
+                    pacman.frozen = true;     // đứng im
+                    setModeMove(ModeMove.BACK); // ghost về nhà
+                } else {
+                    control.getThread().delay();
+                    pacman.live--;
+                    control.resetPosition();
+                }
             }
         }
     }

@@ -7,34 +7,42 @@
     android:orientation="vertical"
     android:gravity="center"
     android:padding="16dp"
+    android:background="@drawable/background"
     tools:context=".ModeSelectionActivity">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Chọn chế độ chơi"
-        android:textSize="24sp"
-        android:layout_marginBottom="32dp"/>
+        android:textSize="32sp"
+        android:textColor="@color/white"
+        android:layout_marginBottom="32dp" />
 
     <Button
         android:id="@+id/btnClassicMode"
-        android:layout_width="match_parent"
+        android:layout_width="200dp"
         android:layout_height="wrap_content"
-        android:text="Classic"
-        android:layout_marginBottom="16dp"/>
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/button_normal"
+        android:text="Classic Mode"
+        android:textSize="18sp" />
 
     <Button
         android:id="@+id/btnMode2"
-        android:layout_width="match_parent"
+        android:layout_width="200dp"
         android:layout_height="wrap_content"
+        android:background="@drawable/button_normal"
         android:text="Time Mode"
+        android:textSize="18sp"
         android:layout_marginBottom="16dp"/>
 
     <Button
         android:id="@+id/btnMode3"
-        android:layout_width="match_parent"
+        android:layout_width="200dp"
         android:layout_height="wrap_content"
-        android:text="Chế độ 3 (Chưa có)"
-        android:enabled="false" />
+        android:background="@drawable/button_normal"
+        android:textSize="18sp"
+        android:text="Delay Mode"
+         />
 
 </LinearLayout>

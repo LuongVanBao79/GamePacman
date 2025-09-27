@@ -1,5 +1,8 @@
 package com.example.pacmanpro;
 
+import static com.example.pacmanpro.GameActivity.GAME_MODE;
+
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -10,13 +13,14 @@ import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 
 import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 
 @SuppressWarnings("serial")
 public class Control extends SurfaceView implements SurfaceHolder.Callback {
     // constant game
     public static final int SCORE_FOOD = 1000;
     public static final int SPEED_PER_PIXEL_SCARE = 16;
-
     // thời gian để thay đổi các trạng thái: (NORMAL, SCATTER, CHASE)
     public static final int TIME_CHANGE_MODE_MOVE = 50;
     // sợ hãi trong bao lâu (giây)
@@ -25,7 +29,6 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
     public static final int TIME_END_SCARE = 5;
     // đuổi trong thời gian bao lâu(giây)
     public static final int TIME_CHASE = 25;
-
     public static final int DEFAULT_ROW = 23;
     public static final int DEFAULT_COLUMN = 13;
     //-------------------------------------------------------
@@ -62,15 +65,46 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
     private ArrayList<PowerFood> powerFoods;
     private Food food;
     public Picture picture;
-    private Sound sound;
+    Sound sound;
     public int soundId = 0;
 
     private Level level;
     private GameThread thread;
     private boolean endgame = false, danger = false, playsoundend = true;
-    private GameActivity mainActivity;
+    private GameActivity gameActivity;
 
-    public Control(GameActivity context) {
+    public enum GameMode {
+        CLASSIC, TIME, DELAY
+    }
+
+    static GameMode gameMode = GameMode.CLASSIC;
+    private long timeLimit = 20; // 3 phút = 180 giây
+    private long respawnDelay = 3; // 3 giây khi chết ở chế độ DELAY
+    private long respawnCounter = 0;
+
+    // trong Control
+    private static List<DotEaten> eatenDots = new ArrayList<>();
+
+    // class nhỏ lưu thông tin dot bị ăn
+    private static class DotEaten {
+        int row, col;
+        long eatenTime;
+
+        DotEaten(int row, int col, long eatenTime) {
+            this.row = row;
+            this.col = col;
+            this.eatenTime = eatenTime;
+        }
+    }
+
+    //Luu diem cao
+    private static final String PREFS_NAME = "pacman_prefs";
+    private static final String HIGH_SCORE_KEY = "high_score";
+    private int highScore = 0;
+
+
+
+    public Control(GameActivity context, GameMode mode) {
         super(context);
 
         DisplayMetrics displayMetrics = new DisplayMetrics();
@@ -88,14 +122,14 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
         DOT_SIZE = PIXEL / 10 * 3;
         POWER_SIZE = PIXEL / 10 * 8;
         SIZE_GHOST = PIXEL / 10 * 15;
-        SIZE_PACMAN = PIXEL / 10 * 15;
+        SIZE_PACMAN = PIXEL;
         BTN_SIZE = (HEIGHT - MAP_H - 40) / 6;
         BTN_X = (WIDTH / 2 - BTN_SIZE * 3 / 2);
         BTN_Y = (MAP_Y + PIXEL * 31 + 10);
 
         System.out.println("SCREEN WIDTH = " + WIDTH + " PIXEL=" + PIXEL + " SPEED=" + SPEED + " SCARE=" + SPEED_SCARE + " BACK=" + SPEED_BACK);
 
-        mainActivity = context;
+        gameActivity = context;
         this.setFocusable(true);
         this.getHolder().addCallback(this);
         picture = new Picture(this.getResources());
@@ -106,7 +140,22 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
         down = new Rect(BTN_X + BTN_SIZE, BTN_Y + 2 * BTN_SIZE, BTN_X + 2 * BTN_SIZE, BTN_Y + 3 * BTN_SIZE);
         left = new Rect(BTN_X, BTN_Y + BTN_SIZE, BTN_X + BTN_SIZE, BTN_Y + 2 * BTN_SIZE);
         right = new Rect(BTN_X + 2 * BTN_SIZE, BTN_Y + BTN_SIZE, BTN_X + 3 * BTN_SIZE, BTN_Y + 2 * BTN_SIZE);
+
+        this.gameMode = mode;
+
+        highScore = gameActivity.getSharedPreferences(PREFS_NAME, GameActivity.MODE_PRIVATE)
+                .getInt(HIGH_SCORE_KEY, 0);
+
     }
+
+    // gọi từ Pacman khi ăn dot
+    public static void registerEatenDot(int row, int col) {
+        if (gameMode == GameMode.TIME || gameMode == GameMode.DELAY) {
+            eatenDots.add(new DotEaten(row, col, System.currentTimeMillis()));
+        }
+    }
+
+
 
     public void resetPosition() {
         int i = 0;
@@ -127,8 +176,45 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
     public void updateModeMove() {
     }
 
+//    public void updatePerSecond() {
+//        timePlay++;
+//        Ghost.ModeMove mode = getGhostModeMove();
+//        if (mode == Ghost.ModeMove.CHASE) {
+//            countDownModeMove--;
+//            if (countDownModeMove == 0) {
+//                setModeMove(Ghost.ModeMove.SCATTER);
+//            }
+//        } else if (mode != Ghost.ModeMove.BACK &&
+//                mode != Ghost.ModeMove.SCARE &&
+//                timePlay % TIME_CHANGE_MODE_MOVE == 0) {
+//            // không phải rượt đuổi
+//            setModeMove(Ghost.ModeMove.CHASE);
+//            countDownModeMove = TIME_CHASE;
+//        }
+//    }
+
     public void updatePerSecond() {
         timePlay++;
+
+        // xử lý hồi sinh dot cho TimeMode & DelayMode
+        if (gameMode == GameMode.TIME || gameMode == GameMode.DELAY) {
+            long now = System.currentTimeMillis();
+            Iterator<DotEaten> it = eatenDots.iterator();
+            while (it.hasNext()) {
+                DotEaten dot = it.next();
+                if (now - dot.eatenTime >= 4000) { // 10 giây hồi sinh
+                    // hồi sinh lại dot thường (0) hoặc power dot (3)
+                    if (level.getMap(dot.row, dot.col) == 2) {
+                        level.setMap(dot.row, dot.col, 0);
+                    } else if (level.getMap(dot.row, dot.col) == 4) {
+                        level.setMap(dot.row, dot.col, 3);
+                    }
+                    it.remove(); // xóa khỏi danh sách theo dõi
+                }
+            }
+        }
+
+        // xử lý ghost mode
         Ghost.ModeMove mode = getGhostModeMove();
         if (mode == Ghost.ModeMove.CHASE) {
             countDownModeMove--;
@@ -144,11 +230,44 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
         }
     }
 
+
+//    public void update() {
+//        if (!endgame) {
+//            updateModeMove();
+//            pacman.move();
+//            pacman.setScore(level, sound);
+//            if (checkChase()) {
+//                danger = true;
+//            } else {
+//                danger = false;
+//            }
+//            if (!checkPower()) {
+//                pacman.count = 0;
+//                if (sound.soundBg == sound.pac6) {
+//                    sound.stopId(soundId);
+//                    soundId = sound.playSoundBackground(sound.siren);
+//                }
+//            }
+//
+//            for (Ghost gh : ghosts) {
+//                gh.update();
+//            }
+//
+//            for (PowerFood powerFood : powerFoods) {
+//                powerFood.update();
+//            }
+//            food.update();
+//
+//            if (pacman.live == 0 || pacman.countDot == 0) endgame = true;
+//        }
+//    }
+
     public void update() {
         if (!endgame) {
             updateModeMove();
             pacman.move();
             pacman.setScore(level, sound);
+
             if (checkChase()) {
                 danger = true;
             } else {
@@ -157,7 +276,7 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
             if (!checkPower()) {
                 pacman.count = 0;
                 if (sound.soundBg == sound.pac6) {
-                    sound.stopId(soundId);
+                    sound.stop(soundId);
                     soundId = sound.playSoundBackground(sound.siren);
                 }
             }
@@ -171,94 +290,340 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
             }
             food.update();
 
-            if (pacman.live == 0 || pacman.countDot == 0) endgame = true;
+            // -------------------------------
+            // Xử lý theo chế độ
+            // -------------------------------
+            switch (gameMode) {
+                case CLASSIC:
+                    if (pacman.live == 0 || pacman.countDot == 0) endgame = true;
+                    break;
+
+                case TIME:
+                    if (timePlay >= timeLimit) { // hết giờ
+                        endgame = true;
+                    }
+                    if (pacman.live == 0) { // hết mạng trước giờ
+                        endgame = true;
+                    }
+                    break;
+
+                case DELAY:
+                    if (timePlay >= timeLimit) {
+                        endgame = true;
+                    }
+                    // mạng vô hạn → nếu chết thì respawn sau 3 giây
+                    if (pacman.live == 0 && respawnCounter == 0) {
+                        pacman.score -= 50;
+                        respawnCounter = respawnDelay;
+                    }
+                    if (respawnCounter > 0) {
+                        respawnCounter--;
+                        if (respawnCounter == 0) {
+                            pacman.live = 1; // hồi sinh lại
+                            resetPosition();
+                        }
+                    }
+                    break;
+            }
         }
     }
+
+//    public void draw(Canvas canvas) {
+//        super.draw(canvas);
+//        paint.setColor(Color.WHITE);
+//        picture.drawBackground(canvas);
+//
+//        for (int y = 0; y < 30; y++)
+//            for (int x = 0; x < 28; x++) {
+//                if (level.checkMap(y, x, 0) || level.checkMap(y, x, 3)) {
+//                    canvas.drawRect(MAP_X + x * PIXEL + PIXEL / 2 - DOT_SIZE / 2,
+//                            MAP_Y + y * PIXEL + PIXEL / 2 - DOT_SIZE / 2,
+//                            MAP_X + x * PIXEL + PIXEL / 2 + DOT_SIZE / 2,
+//                            MAP_Y + y * PIXEL + PIXEL / 2 + DOT_SIZE / 2, paint);
+//                }
+//            }
+//
+//        // nút điều khiển
+//        paint.setColor(Color.rgb(100, 100, 100));
+//        canvas.drawRect(up, paint);
+//        canvas.drawRect(down, paint);
+//        canvas.drawRect(left, paint);
+//        canvas.drawRect(right, paint);
+//
+//        // số mạng còn lại
+//        for (int i = 0; i < pacman.live; i++) {
+//            canvas.drawBitmap(pacman.image[2],
+//                    WIDTH - MAP_X - (i + 1) * (SIZE_PACMAN + 10),
+//                    (int) (WIDTH * 0.3) + SIZE_PACMAN, null);
+//        }
+//
+//        paint.setTextSize(40);
+//        canvas.drawText("Time : " + timePlay, MAP_X, (int) (WIDTH * 0.3), paint);
+//        Ghost.ModeMove mode = getGhostModeMove();
+//        /**
+//         * scatter: gray
+//         * normal: green
+//         * chase: red
+//         * scare: blue
+//         */
+//        if (mode != Ghost.ModeMove.SCATTER)
+//            paint.setColor(mode == Ghost.ModeMove.CHASE
+//                    ? Color.RED : mode == Ghost.ModeMove.SCARE
+//                    ? Color.BLUE : Color.GREEN);
+//        canvas.drawText(getGhostModeMove().toString(), WIDTH - MAP_X - 160, (int) (WIDTH * 0.3), paint);
+//        paint.setColor(Color.WHITE);
+//        canvas.drawText("Score : " + pacman.score, MAP_X, (int) (WIDTH * 0.3) + 60, paint);
+//
+//        for (PowerFood powerFood : powerFoods) {
+//            powerFood.draw(canvas);
+//        }
+//
+//        for (int i = 0; i < pacman.live; i++) {
+//            canvas.drawBitmap(pacman.image[2], i * (PIXEL + 2), HEIGHT - PIXEL, null);
+//        }
+//
+//        pacman.draw(canvas);
+//        food.draw(canvas);
+//        for (Ghost gs : ghosts) {
+//            gs.draw(canvas);
+//        }
+//
+//        paint.setColor(Color.WHITE);
+//        if (endgame) {
+//            sound.stopId(soundId);
+//            if (pacman.live == 0) {
+//                canvas.drawBitmap(picture.gameover, MAP_X, (int) ((HEIGHT - MAP_H) / 2), null);
+//                if (playsoundend) {
+//                    playsoundend = false;
+//                    sound.play(sound.lose);
+//                }
+//            } else {
+//                canvas.drawBitmap(picture.win, MAP_X, (int) ((HEIGHT - MAP_H) / 2), null);
+//                if (playsoundend) {
+//                    playsoundend = false;
+//                    sound.play(sound.intermission);
+//                }
+//            }
+//            paint.setColor(Color.YELLOW);
+//            paint.setTextSize(60);
+//            canvas.drawText("Touch to restart game",
+//                    (int) ((WIDTH - MAP_W) + 50),
+//                    (int) ((HEIGHT + MAP_H) / 3), paint);
+//        }
+//    }
 
     @Override
     public void draw(Canvas canvas) {
         super.draw(canvas);
+//        paint.setColor(Color.WHITE);
+//        picture.drawBackground(canvas);
+//
+//        // vẽ bóng nhỏ trên map
+//        for (int y = 0; y < 30; y++) {
+//            for (int x = 0; x < 28; x++) {
+//                if (level.checkMap(y, x, 0) || level.checkMap(y, x, 3)) {
+//                    canvas.drawRect(MAP_X + x * PIXEL + PIXEL / 2 - DOT_SIZE / 2,
+//                            MAP_Y + y * PIXEL + PIXEL / 2 - DOT_SIZE / 2,
+//                            MAP_X + x * PIXEL + PIXEL / 2 + DOT_SIZE / 2,
+//                            MAP_Y + y * PIXEL + PIXEL / 2 + DOT_SIZE / 2, paint);
+//                }
+//            }
+//        }
+//
+//        // nút điều khiển
+//        paint.setColor(Color.rgb(100, 100, 100));
+//        canvas.drawRect(up, paint);
+//        canvas.drawRect(down, paint);
+//        canvas.drawRect(left, paint);
+//        canvas.drawRect(right, paint);
+        // Vẽ background (hàm này đã cập nhật MAP_X, MAP_Y, PIXEL)
         paint.setColor(Color.WHITE);
         picture.drawBackground(canvas);
 
-        for (int y = 0; y < 30; y++)
+        // ================== VẼ DOT TRÊN MAP ==================
+        for (int y = 0; y < 31; y++) {   // chú ý: map cao 31 ô, đừng để 30
             for (int x = 0; x < 28; x++) {
                 if (level.checkMap(y, x, 0) || level.checkMap(y, x, 3)) {
-                    canvas.drawRect(MAP_X + x * PIXEL + PIXEL / 2 - DOT_SIZE / 2,
-                            MAP_Y + y * PIXEL + PIXEL / 2 - DOT_SIZE / 2,
-                            MAP_X + x * PIXEL + PIXEL / 2 + DOT_SIZE / 2,
-                            MAP_Y + y * PIXEL + PIXEL / 2 + DOT_SIZE / 2, paint);
+                    float cx = MAP_X + x * PIXEL + PIXEL / 2f;
+                    float cy = MAP_Y + y * PIXEL + PIXEL / 2f;
+                    canvas.drawRect(
+                            cx - DOT_SIZE / 2f,
+                            cy - DOT_SIZE / 2f,
+                            cx + DOT_SIZE / 2f,
+                            cy + DOT_SIZE / 2f,
+                            paint
+                    );
                 }
             }
+        }
 
-        // nút điều khiển
+        // ================== VẼ NÚT ĐIỀU KHIỂN ==================
         paint.setColor(Color.rgb(100, 100, 100));
         canvas.drawRect(up, paint);
         canvas.drawRect(down, paint);
         canvas.drawRect(left, paint);
         canvas.drawRect(right, paint);
 
-        // số mạng còn lại
-        for (int i = 0; i < pacman.live; i++) {
-            canvas.drawBitmap(pacman.image[2],
-                    WIDTH - MAP_X - (i + 1) * (SIZE_PACMAN + 10),
-                    (int) (WIDTH * 0.3) + SIZE_PACMAN, null);
+        // ---------------- HIỂN THỊ UI THEO GAME MODE ----------------
+        paint.setColor(Color.WHITE);
+        paint.setTextSize(40);
+
+        if (gameMode == GameMode.CLASSIC) {
+            // số mạng còn lại
+            for (int i = 0; i < pacman.live; i++) {
+                canvas.drawBitmap(pacman.image[2],
+                        WIDTH - MAP_X - (i + 1) * (SIZE_PACMAN + 10),
+                        (int) (WIDTH * 0.3) + SIZE_PACMAN, null);
+            }
+            // thời gian chơi (đếm lên)
+            canvas.drawText("Time : " + timePlay, MAP_X, (int) (WIDTH * 0.3), paint);
+
+        } else if (gameMode == GameMode.TIME) {
+            int remainTime = (int) Math.max(0, timeLimit - timePlay); // TIME_LIMIT = 180
+            canvas.drawText("Time left : " + remainTime, MAP_X, (int) (WIDTH * 0.3), paint);
+
+            // số mạng còn lại
+            for (int i = 0; i < pacman.live; i++) {
+                canvas.drawBitmap(pacman.image[2],
+                        WIDTH - MAP_X - (i + 1) * (SIZE_PACMAN + 10),
+                        (int) (WIDTH * 0.3) + SIZE_PACMAN, null);
+            }
+
+        } else if (gameMode == GameMode.DELAY) {
+            int remainTime = (int) Math.max(0, timeLimit - timePlay);
+            canvas.drawText("Time left : " + remainTime, MAP_X, (int) (WIDTH * 0.3), paint);
+
+            // Delay Mode: mạng vô hạn → chỉ hiển thị số lần chết
+            canvas.drawText("Mạng vô hạn",
+                    WIDTH - MAP_X - 200, (int) (WIDTH * 0.3) + 40, paint);
         }
 
-        paint.setTextSize(40);
-        canvas.drawText("Time : " + timePlay, MAP_X, (int) (WIDTH * 0.3), paint);
+        // điểm số chung cho cả 3 mode
+        canvas.drawText("Score : " + pacman.score, MAP_X, (int) (WIDTH * 0.3) + 60, paint);
+
+        // trạng thái ghost
         Ghost.ModeMove mode = getGhostModeMove();
-        /**
-         * scatter: gray
-         * normal: green
-         * chase: red
-         * scare: blue
-         */
-        if (mode != Ghost.ModeMove.SCATTER)
+        if (mode != Ghost.ModeMove.SCATTER) {
             paint.setColor(mode == Ghost.ModeMove.CHASE
                     ? Color.RED : mode == Ghost.ModeMove.SCARE
                     ? Color.BLUE : Color.GREEN);
-        canvas.drawText(getGhostModeMove().toString(), WIDTH - MAP_X - 160, (int) (WIDTH * 0.3), paint);
-        paint.setColor(Color.WHITE);
-        canvas.drawText("Score : " + pacman.score, MAP_X, (int) (WIDTH * 0.3) + 60, paint);
+        } else {
+            paint.setColor(Color.GRAY);
+        }
+        canvas.drawText(getGhostModeMove().toString(),
+                WIDTH - MAP_X - 160, (int) (WIDTH * 0.3), paint);
 
+        // vẽ power food
+        paint.setColor(Color.WHITE);
         for (PowerFood powerFood : powerFoods) {
             powerFood.draw(canvas);
         }
 
-        for (int i = 0; i < pacman.live; i++) {
-            canvas.drawBitmap(pacman.image[2], i * (PIXEL + 2), HEIGHT - PIXEL, null);
-        }
-
+        // vẽ Pac-Man, food, ghosts
         pacman.draw(canvas);
         food.draw(canvas);
         for (Ghost gs : ghosts) {
             gs.draw(canvas);
         }
 
+//        // màn hình kết thúc
+//        paint.setColor(Color.WHITE);
+//        if (endgame) {
+//            sound.stop(soundId);
+//            if (pacman.live == 0 && gameMode != GameMode.DELAY) {
+//                canvas.drawBitmap(picture.gameover, MAP_X, (int) ((HEIGHT - MAP_H) / 2), null);
+//                if (playsoundend) {
+//                    playsoundend = false;
+//                    sound.play(sound.lose);
+//                }
+//            } else {
+//                canvas.drawBitmap(picture.win, MAP_X, (int) ((HEIGHT - MAP_H) / 2), null);
+//                if (playsoundend) {
+//                    playsoundend = false;
+//                    sound.play(sound.intermission);
+//                }
+//            }
+//            paint.setColor(Color.YELLOW);
+//            paint.setTextSize(60);
+//            canvas.drawText("Touch to restart game",
+//                    (int) ((WIDTH - MAP_W) + 50),
+//                    (int) ((HEIGHT + MAP_H) / 3), paint);
+//        }
+
+        // Vẽ màn hình kết thúc game
         paint.setColor(Color.WHITE);
+
         if (endgame) {
-            sound.stopId(soundId);
-            if (pacman.live == 0) {
-                canvas.drawBitmap(picture.gameover, MAP_X, (int) ((HEIGHT - MAP_H) / 2), null);
+            // Dừng nhạc nền game
+            sound.stop(soundId);
+
+            //Kiem tra highScore
+            if (pacman.score > highScore) {
+                highScore = pacman.score;
+                // Lưu vào SharedPreferences
+                gameActivity.getSharedPreferences(PREFS_NAME, GameActivity.MODE_PRIVATE)
+                        .edit()
+                        .putInt(HIGH_SCORE_KEY, highScore)
+                        .apply();
+            }
+
+
+            // Vẽ nền toàn màn hình
+            canvas.drawColor(Color.BLACK); // hoặc dùng Bitmap background mới
+            // Nếu bạn có ảnh background riêng:
+            // canvas.drawBitmap(picture.endBackground, 0, 0, null);
+
+            int centerX = WIDTH / 2;
+            int centerY = HEIGHT / 2;
+
+            Bitmap endBitmap;
+            int textY;
+
+            if (pacman.live == 0 && gameMode != GameMode.DELAY) {
+                // Game Over
+                endBitmap = picture.gameover; // ảnh Game Over mới
                 if (playsoundend) {
                     playsoundend = false;
                     sound.play(sound.lose);
                 }
+                textY = centerY + endBitmap.getHeight() / 2 + 80;
             } else {
-                canvas.drawBitmap(picture.win, MAP_X, (int) ((HEIGHT - MAP_H) / 2), null);
+                // Victory
+                endBitmap = picture.win; // ảnh Victory mới
                 if (playsoundend) {
                     playsoundend = false;
                     sound.play(sound.intermission);
                 }
+                textY = centerY + endBitmap.getHeight() / 2 + 80;
             }
+
+            // Vẽ ảnh kết thúc chính giữa
+            canvas.drawBitmap(
+                    endBitmap,
+                    centerX - endBitmap.getWidth() / 2,
+                    centerY - endBitmap.getHeight() / 2,
+                    null
+            );
+
+            // Vẽ điểm số
             paint.setColor(Color.YELLOW);
+            paint.setTextSize(80);
+            paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText("Score: " + pacman.score, centerX, centerY - endBitmap.getHeight() / 2 - 20, paint);
+
+            // Vẽ high score
             paint.setTextSize(60);
-            canvas.drawText("Touch to restart game",
-                    (int) ((WIDTH - MAP_W) + 50),
-                    (int) ((HEIGHT + MAP_H) / 3), paint);
+            paint.setColor(Color.CYAN);
+            canvas.drawText("High Score: " + highScore, centerX, centerY - endBitmap.getHeight() / 2 + 40, paint);
+
+            // Vẽ dòng chữ "Touch to restart game"
+            paint.setTextSize(60);
+            canvas.drawText("Touch to restart game", centerX, textY, paint);
         }
+
+
     }
+
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
@@ -371,15 +736,34 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
         while (retry) {
             try {
                 this.thread.setRunning(false);
-
                 // Parent thread must wait until the end of GameThread.
                 this.thread.join();
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
-            retry = true;
         }
     }
+
+    public void pauseGame() {
+        if (thread != null) {
+            thread.setRunning(false);
+            try {
+                thread.join();
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+            thread = null;
+        }
+        if (sound != null) {
+            sound.stopAll(); // dừng nhạc nền
+        }
+    }
+
+    public void stopGame() {
+        pauseGame(); // đã dừng thread + nhạc
+        // Giải phóng thêm nếu cần (bitmap, đối tượng, ...)
+    }
+
 
     public Pacman getPacman() {
         return pacman;
