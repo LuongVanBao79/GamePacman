@@ -18,7 +18,6 @@ public abstract class GameObject {
         if (this.x < Control.MAP_X - Control.PIXEL) this.x = Control.MAP_X + 28 * Control.PIXEL;
         else if (this.x > Control.MAP_X + 28 * Control.PIXEL)
             this.x = Control.MAP_X - Control.PIXEL;
-
     }
 
     public int getX() {

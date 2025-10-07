@@ -18,6 +18,7 @@ public class Pacman extends GameObject {
     private Level lv;
     public int level;
     public int live;
+    private int idstream = 0;
 
     protected enum ModeMove {UP, DOWN, LEFT, RIGHT, NON}
 
@@ -26,8 +27,9 @@ public class Pacman extends GameObject {
 
     public boolean frozen = false;
 
-    private static final int FRAMES_PER_DIRECTION = 4;
-    private static final int ANIMATION_SPEED = 3;
+    // phía trên class
+    private static final int FRAMES_PER_DIRECTION = 3; // <-- sửa từ 4 -> 3
+    private static final int ANIMATION_SPEED = 5;      // càng lớn càng chậm
     private int frameCounter = 0;
 
     Pacman(Bitmap[] bitmaps) {
@@ -46,58 +48,17 @@ public class Pacman extends GameObject {
         this.y = Control.MAP_Y + Control.DEFAULT_ROW * Control.PIXEL;
 
     }
-
-//    public void move() {
-//        int xInMap = x - Control.MAP_X;
-//        int yInMap = y - Control.MAP_Y;
-//
-//        animateIndex++;
-//        if (animateIndex == 5)
-//            animateIndex = 0;
-//
-//        if (lv.checkBorder(xInMap / PIXEL, yInMap / PIXEL)) {
-//            checkBorder();
-//        } else {
-//            checkWay(xInMap, yInMap);
-//        }
-//        switch (moving) {
-//            case LEFT:
-//                this.x -= SPEED;
-//                directionImage = 2;
-//                break;
-//            case RIGHT:
-//                this.x += SPEED;
-//                directionImage = 0;
-//                break;
-//            case UP:
-//                this.y -= SPEED;
-//                directionImage = 3;
-//                break;
-//            case DOWN:
-//                this.y += SPEED;
-//                directionImage = 1;
-//                break;
-//            case NON:
-//                if (animateIndex != 0) animateIndex--;
-//                break;
-//        }
-//    }
-
     public void move() {
-        // Nếu đang bị freeze (Delay Mode), không cho di chuyển
-        if (frozen) {
-            return;
-        }
+        if (frozen) return;
 
         int xInMap = x - Control.MAP_X;
         int yInMap = y - Control.MAP_Y;
 
+        // throttle animation để mượt hơn
         frameCounter++;
         if (frameCounter >= ANIMATION_SPEED) {
             frameCounter = 0;
-            animateIndex++;
-            if (animateIndex == FRAMES_PER_DIRECTION)
-                animateIndex = 0;
+            animateIndex = (animateIndex + 1) % FRAMES_PER_DIRECTION;
         }
 
         if (lv.checkBorder(xInMap / PIXEL, yInMap / PIXEL)) {
@@ -105,30 +66,31 @@ public class Pacman extends GameObject {
         } else {
             checkWay(xInMap, yInMap);
         }
+
+        // MAP ROWS của bạn (theo ảnh): row0 = DOWN, row1 = LEFT, row2 = RIGHT, row3 = UP
+        // directionImage phải là SỐ HÀNG (row index)
         switch (moving) {
+            case DOWN:
+                y += SPEED;
+                directionImage = 2; // row 0
+                break;
             case LEFT:
-                this.x -= SPEED;
-                directionImage = 1;
+                x -= SPEED;
+                directionImage = 3; // row 1
                 break;
             case RIGHT:
-                this.x += SPEED;
-                directionImage = 0;
+                x += SPEED;
+                directionImage = 1; // row 2
                 break;
             case UP:
-                this.y -= SPEED;
-                directionImage = 2;
-                break;
-            case DOWN:
-                this.y += SPEED;
-                directionImage = 3;
+                y -= SPEED;
+                directionImage = 0; // row 3
                 break;
             case NON:
-                if (animateIndex != 0) animateIndex--;
+                if (animateIndex != 0) animateIndex--; // dừng: miệng khép
                 break;
         }
     }
-
-
     public void checkWay(int xInMap, int yInMap) {
 
         boolean check = (xInMap % PIXEL == 0) && (yInMap % PIXEL == 0);
@@ -177,37 +139,27 @@ public class Pacman extends GameObject {
         else if (moving == ModeMove.DOWN && mode == ModeMove.UP) moving = ModeMove.UP;
         else if (moving == ModeMove.UP && mode == ModeMove.DOWN) moving = ModeMove.DOWN;
     }
-
-//    public void draw(Canvas canvas) {
-//        int index = directionImage * FRAMES_PER_DIRECTION + animateIndex;
-//        canvas.drawBitmap(image[index], x + deltaPosition, y + deltaPosition, null);
-//    }
-
     public void draw(Canvas canvas) {
-        Bitmap frame = image[animateIndex + directionImage * 4];
+        int index = directionImage * FRAMES_PER_DIRECTION + animateIndex;
+
+        // Safety: tránh OOB / null gây mất hình hoặc crash
+        if (index < 0 || index >= image.length) {
+            System.out.println("PacmanDebug: index OOB dir=" + directionImage + " anim=" + animateIndex + " idx=" + index);
+            index = 0;
+        }
+        Bitmap frame = image[index];
+        if (frame == null) {
+            System.out.println("PacmanDebug: frame null at index=" + index);
+            return;
+        }
         canvas.drawBitmap(frame, x + deltaPosition, y + deltaPosition, null);
     }
-
-
-
-    public boolean checkdead(int x, int y) {
-
-        if (x - PIXEL <= this.x && this.x <= x + PIXEL && y - PIXEL <= this.y && this.y <= y + PIXEL)
-            this.live--;
-        if (live == 0) return true;
-        return false;
-    }
-
     public int getcountdot() {
         int count = 0;
         for (int i = 0; i < 31; i++)
             for (int j = 0; j < 28; j++) if (lv.checkMap(i, j, 0) || lv.checkMap(i, j, 3)) count++;
         return count;
     }
-
-
-    private int idstream = 0;
-
     public void setScore(Level lv, Sound sound) {
         int xInMap = x - Control.MAP_X;
         int yInMap = y - Control.MAP_Y;
@@ -216,26 +168,10 @@ public class Pacman extends GameObject {
         int column = xInMap / PIXEL;
         int row = yInMap / PIXEL;
         if (check)
-//            if (lv.checkMap(row, column, 0)) {
-//                if (idstream != 0)
-//                    sound.stop(idstream);
-//                idstream = sound.play(sound.eat);
-//
-//                score += 10;
-//                this.countDot--;
-//                lv.setMap(row, column, 2);
-//            } else if (lv.checkMap(row, column, 3)) {
-//                sound.play(sound.eat);
-//                score += 10;
-//                this.countDot--;
-//
-//                lv.setMap(row, column, 4);
-//            }
             if (lv.checkMap(row, column, 0)) {
                 if (idstream != 0)
                     sound.stop(idstream);
                 idstream = sound.play(sound.eat);
-
                 score += 10;
                 this.countDot--;
                 lv.setMap(row, column, 2); // đánh dấu ô đã ăn
@@ -255,21 +191,8 @@ public class Pacman extends GameObject {
         this.y = y;
     }
 
-//    public boolean getlevelup() {
-//        if (countDot == 0) {
-//            this.countDot = this.count;
-//            return true;
-//        }
-//        return false;
-//    }
-
     public void setModeMove(ModeMove m) {
         this.mode = m;
     }
 
-//    public boolean isStop() {
-//        if (moving == ModeMove.NON)
-//            return true;
-//        return false;
-//    }
 }

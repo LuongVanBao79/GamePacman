@@ -4,6 +4,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Rect;
 
 import java.util.Random;
 
@@ -50,11 +51,6 @@ public class Ghost extends GameObject {
         this.direction = 0;
         this.modemove = ModeMove.SCATTER;
         deltaPosition = Control.PIXEL / 2 - Control.SIZE_GHOST / 2;
-    }
-
-    public void setScareBitmap(Bitmap[] a) {
-        imageScare = new Bitmap[3];
-        imageScare = a;
     }
 
     public void move() {
@@ -169,20 +165,6 @@ public class Ghost extends GameObject {
             eat = false;
         }
 
-//        if (isCollision(pacman.x, pacman.y)) {
-//            if (modemove == ModeMove.SCARE) {
-//                pacman.count++;
-//                pacman.score += pacman.count * 200;
-//                setModeMove(ModeMove.BACK);
-//                control.getSound().play(control.getSound().eatGhost);
-//                control.getThread().delay();
-//                eat = true;
-//            } else if (modemove != ModeMove.BACK) {
-//                control.getThread().delay();
-//                pacman.live --;
-//                control.resetPosition();
-//            }
-//        }
         if (isCollision(pacman.x, pacman.y)) {
             if (modemove == ModeMove.SCARE) {
                 pacman.count++;
@@ -321,7 +303,24 @@ public class Ghost extends GameObject {
     }
 
     public boolean isCollision(int x, int y) {
-        return x - PIXEL <= this.x && this.x <= x + PIXEL && y - PIXEL <= this.y && this.y <= y + PIXEL;
+        // Tạo vùng bao quanh cho Ghost
+        Rect ghostRect = new Rect(
+                this.x,
+                this.y,
+                this.x + Control.SIZE_GHOST,
+                this.y + Control.SIZE_GHOST
+        );
+
+        // Tạo vùng bao quanh cho Pacman
+        Rect pacmanRect = new Rect(
+                x,
+                y,
+                x + Control.SIZE_PACMAN,
+                y + Control.SIZE_PACMAN
+        );
+
+        // Kiểm tra giao nhau giữa hai vùng bao quanh
+        return ghostRect.intersect(pacmanRect);
     }
 
     public void setModeMove(ModeMove modemove) {
@@ -362,4 +361,32 @@ public class Ghost extends GameObject {
             this.y -= (yInMap % a);
         }
     }
+
+    public void resetState() {
+        // Đưa ma về chế độ mặc định
+        this.modemove = ModeMove.SCATTER;      // hoặc ModeMove.NORMAL nếu bạn muốn ma chạy ngay
+        this.direction = 4;                    // 4 = đứng yên
+        this.animateIndex = 0;
+        this.swapScareCount = 0;
+
+        // Reset các cờ trạng thái
+        this.endScare = false;
+        this.eat = false;
+
+        // Reset timer
+        this.countDownScare = TIME_SCARE;
+
+        // Reset tốc độ
+        this.SPEED = Control.SPEED;
+
+        // Đảm bảo vị trí khớp lưới pixel (tránh lệch)
+        setDirectlyPosition(Control.SPEED);
+
+        // Cập nhật lại hình ảnh hiển thị (vì khi ở chế độ SCARE hoặc BACK nó khác)
+        this.image = control.picture.ghost;
+        this.imageScare = control.picture.scare;
+        this.imageEndScare = control.picture.endscare;
+        this.eye = control.picture.eye;
+    }
+
 }

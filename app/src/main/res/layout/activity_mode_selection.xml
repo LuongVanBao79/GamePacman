@@ -7,42 +7,71 @@
     android:orientation="vertical"
     android:gravity="center"
     android:padding="16dp"
-    android:background="@drawable/background"
+    android:background="@drawable/map3"
     tools:context=".ModeSelectionActivity">
 
+    <!-- Title -->
     <TextView
+        android:id="@+id/tv_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Chọn chế độ chơi"
-        android:textSize="32sp"
-        android:textColor="@color/white"
-        android:layout_marginBottom="32dp" />
+        android:textColor="#FFD700"
+        android:textSize="20sp"
+        android:fontFamily="@font/press_start_2p"
+        android:textStyle="bold"
+        android:shadowColor="#FF000000"
+        android:shadowDx="2"
+        android:shadowDy="2"
+        android:shadowRadius="2"
+        android:layout_marginBottom="48dp" />
 
-    <Button
+    <!-- Classic Mode Button -->
+    <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btnClassicMode"
-        android:layout_width="200dp"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp"
+        android:layout_width="230dp"
+        android:layout_height="60dp"
+        android:layout_marginBottom="12dp"
         android:background="@drawable/button_normal"
         android:text="Classic Mode"
-        android:textSize="18sp" />
+        android:textColor="@color/white"
+        android:textSize="16sp"
+        android:fontFamily="@font/press_start_2p"
+        android:gravity="center"
+        android:drawablePadding="6dp"
+        android:paddingStart="8dp"
+        android:stateListAnimator="@animator/button_elevation"/>
 
-    <Button
+    <!-- Time Mode Button -->
+    <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btnMode2"
-        android:layout_width="200dp"
-        android:layout_height="wrap_content"
+        android:layout_width="230dp"
+        android:layout_height="60dp"
+        android:layout_marginBottom="12dp"
         android:background="@drawable/button_normal"
         android:text="Time Mode"
-        android:textSize="18sp"
-        android:layout_marginBottom="16dp"/>
+        android:textColor="@color/white"
+        android:textSize="16sp"
+        android:fontFamily="@font/press_start_2p"
+        android:gravity="center"
+        android:drawablePadding="6dp"
+        android:paddingStart="8dp"
+        android:stateListAnimator="@animator/button_elevation"/>
 
-    <Button
+    <!-- Delay Mode Button -->
+    <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btnMode3"
-        android:layout_width="200dp"
-        android:layout_height="wrap_content"
+        android:layout_width="230dp"
+        android:layout_height="60dp"
+        android:layout_marginBottom="12dp"
         android:background="@drawable/button_normal"
-        android:textSize="18sp"
         android:text="Delay Mode"
-         />
+        android:textColor="@color/white"
+        android:textSize="16sp"
+        android:fontFamily="@font/press_start_2p"
+        android:gravity="center"
+        android:drawablePadding="6dp"
+        android:paddingStart="8dp"
+        android:stateListAnimator="@animator/button_elevation"/>
 
 </LinearLayout>

@@ -1,6 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/black"/>
-    <stroke android:color="@color/white" android:width="4dp"/>
-    <corners android:radius="0dp"/>
-</shape>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Pressed State -->
+    <item android:state_pressed="true">
+        <shape>
+            <solid android:color="#CC0277BD"/>
+            <corners android:radius="8dp"/>
+            <stroke android:width="4dp" android:color="#FFD700"/>
+            <padding android:left="12dp" android:right="12dp" android:top="12dp" android:bottom="12dp"/>
+        </shape>
+    </item>
+    <!-- Disabled State -->
+    <item android:state_enabled="false">
+        <shape>
+            <solid android:color="#80616161"/>
+            <corners android:radius="8dp"/>
+            <stroke android:width="4dp" android:color="#FF9E9E9E"/>
+            <padding android:left="12dp" android:right="12dp" android:top="12dp" android:bottom="12dp"/>
+        </shape>
+    </item>
+    <!-- Normal State -->
+    <item>
+        <shape>
+            <solid android:color="#00FFFFFF"/>
+            <corners android:radius="8dp"/>
+            <stroke android:width="4dp" android:color="#FFD700"/>
+            <padding android:left="12dp" android:right="12dp" android:top="12dp" android:bottom="12dp"/>
+        </shape>
+    </item>
+</selector>

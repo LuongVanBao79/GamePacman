@@ -108,17 +108,4 @@ public class Finder {
             parent=c;
         }
     }
-
-    public void render(boolean[][] a) {
-        for(int x=0;x<31;x++)
-        {for(int y=0;y<29;y++)
-        {
-            if(a[x][y]) System.out.print("1 ");
-            else System.out.print("0 ");
-
-        }
-            System.out.println();
-        }
-
-    }
 }

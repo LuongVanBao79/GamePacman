@@ -53,6 +53,12 @@ public class GameActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        control.updateSoundSettings(); // Cập nhật trạng thái âm thanh khi quay lại
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
         if (control != null) {

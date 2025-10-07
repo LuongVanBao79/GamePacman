@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#000000"
+    android:padding="20dp">
+
+    <!-- Title -->
+    <TextView
+        android:id="@+id/tvTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="HIGH SCORES"
+        android:textSize="26sp"
+        android:textColor="#FFFF00"
+        android:fontFamily="@font/press_start_2p"
+        android:layout_gravity="center"
+        android:layout_marginTop="20dp"
+        android:layout_marginBottom="30dp"/>
+
+    <!-- Mode Selection Buttons -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:layout_marginBottom="30dp">
+
+        <Button
+            android:id="@+id/btnClassicMode"
+            android:layout_width="30dp"
+            android:layout_height="wrap_content"
+            android:layout_margin="5dp"
+            android:layout_weight="1"
+            android:background="@drawable/button_normal"
+            android:fontFamily="@font/press_start_2p"
+            android:padding="15dp"
+            android:text="CLASSIC"
+            android:textColor="#FFFFFF"
+            android:textSize="10sp" />
+
+        <Button
+            android:id="@+id/btnTimeMode"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="TIME"
+            android:textSize="10sp"
+            android:textColor="#FFFFFF"
+            android:fontFamily="@font/press_start_2p"
+            android:background="@drawable/button_normal"
+            android:layout_margin="5dp"
+            android:padding="15dp"/>
+
+        <Button
+            android:id="@+id/btnDelayMode"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="DELAY"
+            android:textSize="10sp"
+            android:textColor="#FFFFFF"
+            android:fontFamily="@font/press_start_2p"
+            android:background="@drawable/button_normal"
+            android:layout_margin="5dp"
+            android:padding="15dp"/>
+    </LinearLayout>
+
+    <!-- ScrollView for scores -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Classic Mode Scores -->
+            <LinearLayout
+                android:id="@+id/classicScoresLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="CLASSIC MODE"
+                    android:textSize="24sp"
+                    android:textColor="#00FFFF"
+                    android:fontFamily="@font/press_start_2p"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="20dp"/>
+
+            </LinearLayout>
+
+            <!-- Time Mode Scores -->
+            <LinearLayout
+                android:id="@+id/timeScoresLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="TIME MODE"
+                    android:textSize="24sp"
+                    android:textColor="#00FFFF"
+                    android:fontFamily="@font/press_start_2p"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="20dp"/>
+
+            </LinearLayout>
+
+            <!-- Delay Mode Scores -->
+            <LinearLayout
+                android:id="@+id/delayScoresLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="DELAY MODE"
+                    android:textSize="24sp"
+                    android:textColor="#00FFFF"
+                    android:fontFamily="@font/press_start_2p"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="20dp"/>
+
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Back Button -->
+    <Button
+        android:id="@+id/btnBack"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="BACK"
+        android:textSize="16sp"
+        android:textColor="#FFFFFF"
+        android:fontFamily="@font/press_start_2p"
+        android:background="@drawable/button_normal"
+        android:layout_marginTop="20dp"
+        android:padding="20dp"/>
+
+</LinearLayout>

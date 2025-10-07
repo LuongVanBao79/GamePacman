@@ -15,10 +15,17 @@
 
         <activity
             android:name=".ModeSelectionActivity"
-            android:exported="false"/>
+            android:exported="false"
+            android:theme="@style/Theme.AppCompat.NoActionBar"/>/>
         <activity
             android:name=".GameActivity"
             android:exported="false"/>
+        <activity
+            android:name=".HighScoreActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.AppCompat.NoActionBar"/>
+        <activity android:name=".SettingsActivity"
+            android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true">

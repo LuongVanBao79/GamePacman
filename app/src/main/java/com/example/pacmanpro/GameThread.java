@@ -5,10 +5,7 @@ import android.view.SurfaceHolder;
 
 public class GameThread extends Thread {
     public static final int FPS = 30;
-
-    //-----------
     public int SLEEP = 1000 / FPS;
-
     private boolean running;
     private final Control gameSurface;
     private final SurfaceHolder surfaceHolder;
@@ -33,9 +30,7 @@ public class GameThread extends Thread {
                 // Synchronized
                 synchronized (canvas) {
                     this.gameSurface.update();
-
                     this.gameSurface.draw(canvas);
-
                     count++;
                     if (count == FPS) {
                         gameSurface.updatePerSecond();
