@@ -87,13 +87,6 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
 
     static GameMode gameMode = GameMode.CLASSIC;
 
-    enum EndGameState {
-        NONE,
-        WIN,
-        LOSE
-    }
-
-    private EndGameState endGameState = EndGameState.NONE;
     private long timeLimit = 90;
     private long respawnDelay = 5;
     private long respawnCounter = 0;
@@ -110,10 +103,14 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
         }
     }
 
+    private boolean mapPositioned = false; // mặc định false
+
+
     private static final String PREFS_NAME = "pacman_prefs";
     private static final int TOP_SCORE_COUNT = 5;
 
     private final StringBuilder sb = new StringBuilder();
+
 
 //    public Control(GameActivity context, GameMode mode) {
 //        super(context);
@@ -173,11 +170,20 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
         SPEED_BACK = 6;
         SPEED = 4;
 
-        MAP_W = PIXEL * 28;
-        MAP_H = PIXEL * 31;
-        HUD_HEIGHT = 120; // vùng HUD chiếm chỗ phía trên
-        MAP_X = (WIDTH - MAP_W) / 2;   // vẫn căn giữa ngang
-        MAP_Y = HUD_HEIGHT + 40; // map nằm ngay dưới HUD
+//        MAP_W = PIXEL * 28;
+//        MAP_H = PIXEL * 31;
+//        HUD_HEIGHT = 120; // vùng HUD chiếm chỗ phía trên
+//        MAP_X = (WIDTH - MAP_W) / 2;   // vẫn căn giữa ngang
+//        MAP_Y = HUD_HEIGHT + 40; // map nằm ngay dưới HUD
+
+        if (!mapPositioned) {
+            MAP_W = PIXEL * 28;
+            MAP_H = PIXEL * 31;
+            MAP_X = (WIDTH - MAP_W) / 2;   // căn giữa ngang
+            MAP_Y = HUD_HEIGHT + 40;       // map nằm ngay dưới HUD
+            mapPositioned = true;           // đã tính xong
+        }
+
 
         DOT_SIZE = PIXEL / 10 * 3;
         POWER_SIZE = PIXEL / 10 * 8;
@@ -467,7 +473,6 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
 //        paint.setTypeface(pressStart2P);
 
         if (endgame) {
-
             sound.stop(soundId);
             canvas.drawColor(Color.BLACK);
 

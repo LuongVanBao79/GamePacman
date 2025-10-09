@@ -11,7 +11,7 @@ public class Picture {
     public int SIZE_GHOST = Control.SIZE_GHOST;
 
     public Bitmap[] ghost, pacman, scare, food, endscare;
-    public Bitmap background, title, eye, win, gameover;
+    public Bitmap background, eye, win, gameover;
     public Bitmap replayButton, menuButton, ratingButton, submitButton;
 
     public Picture(Resources resources) {

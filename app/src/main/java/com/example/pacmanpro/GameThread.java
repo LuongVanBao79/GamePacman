@@ -49,7 +49,6 @@ public class GameThread extends Thread {
             if (waiting < 0) {
                 waiting = 1;
             }
-//            System.out.println(waiting + "_ waiting");
             try {
                 if (delay) {
                     sleep(800);
