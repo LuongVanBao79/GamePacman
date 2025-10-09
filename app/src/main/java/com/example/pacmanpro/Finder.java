@@ -3,9 +3,9 @@ package com.example.pacmanpro;
 
 public class Finder {
     private boolean[][] map;
-    private Level level;
+    private Map level;
 
-    public Finder(Level pb) {
+    public Finder(Map pb) {
         level = pb;
         map = new boolean[31][29];
 

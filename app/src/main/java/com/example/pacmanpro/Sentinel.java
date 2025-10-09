@@ -5,10 +5,13 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
+import android.graphics.Typeface;
+
+import androidx.core.content.res.ResourcesCompat;
 
 import java.util.Random;
 
-public class Ghost extends GameObject {
+public class Sentinel extends GameObject {
     public final int PIXEL = Control.PIXEL;
     public int SPEED = Control.SPEED;
     public int TIME_END_SCARE = Control.TIME_END_SCARE * GameThread.FPS;
@@ -26,13 +29,14 @@ public class Ghost extends GameObject {
     public Bitmap eye;
     public int animateIndex = 0, swapScareCount = 0;// animation
     public int direction = 0;// 0: up, 1: right, 2: down, 3: left, 4: dont move
-    public Level level;
+    public Map level;
     private final Finder finder;
-    private final Pacman pacman;
+    private final Hunter pacman;
     public boolean endScare = false, eat = false;
     public Control control;
+    private Paint scorePaint; // Biến thành viên
 
-    public Ghost(Control control, int mapPosX, int mapPosY, int sx, int sy) {
+    public Sentinel(Control control, int mapPosX, int mapPosY, int sx, int sy) {
         System.out.println(TIME_SCARE + " TIME_SCARE");
         this.control = control;
         this.level = control.getLevel();
@@ -43,6 +47,12 @@ public class Ghost extends GameObject {
         this.image = control.picture.ghost;
         this.imageScare = control.picture.scare;
         this.eye = control.picture.eye;
+
+        scorePaint = new Paint();
+        scorePaint.setColor(Color.WHITE);
+        scorePaint.setTextSize(35);
+        Typeface pressStart2P = ResourcesCompat.getFont(control.getContext(), R.font.press_start_2p);
+        scorePaint.setTypeface(pressStart2P);
 
         this.x = Control.MAP_X + mapPosX * Control.PIXEL;
         this.y = Control.MAP_Y + mapPosY * Control.PIXEL;
@@ -207,10 +217,7 @@ public class Ghost extends GameObject {
     }
 
     public void drawScore(Canvas canvas) {
-        Paint paint = new Paint();
-        paint.setColor(Color.WHITE);
-        paint.setTextSize(35);
-        canvas.drawText("" + pacman.count * 200, x - 10, y + 30, paint);
+        canvas.drawText("" + pacman.count * 200, x - 10, y + 30, scorePaint);
     }
 
     // mode: NORMAL

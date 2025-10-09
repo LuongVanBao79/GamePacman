@@ -11,7 +11,7 @@ public class Food extends GameObject {
     public Bitmap[] bitmaps;
     public int setBitMap = 0;
     public boolean appear, eat = false;
-    protected Pacman pacman;
+    protected Hunter pacman;
     protected Control control;
 
     public Food(Control control, int x, int y) {

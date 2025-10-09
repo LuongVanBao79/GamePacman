@@ -2,10 +2,9 @@ package com.example.pacmanpro;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
+import android.util.Log;
 
-public class Pacman extends GameObject {
+public class Hunter extends GameObject {
     public static final int PIXEL = Control.PIXEL;
     public static final int SPEED = Control.SPEED;
 
@@ -15,7 +14,7 @@ public class Pacman extends GameObject {
     public int countDot;
     public int count = 0;
     public int animateIndex = 0, directionImage = 0;
-    private Level lv;
+    private Map lv;
     public int level;
     public int live;
     private int idstream = 0;
@@ -32,13 +31,13 @@ public class Pacman extends GameObject {
     private static final int ANIMATION_SPEED = 5;      // càng lớn càng chậm
     private int frameCounter = 0;
 
-    Pacman(Bitmap[] bitmaps) {
+    Hunter(Bitmap[] bitmaps) {
         this.image = bitmaps;
 
         mode = ModeMove.NON;
         moving = ModeMove.NON;
 
-        lv = new Level();
+        lv = new Map();
         this.countDot = getcountdot();
         this.level = 1;
         this.live = 3;
@@ -50,23 +49,19 @@ public class Pacman extends GameObject {
     }
     public void move() {
         if (frozen) return;
-
         int xInMap = x - Control.MAP_X;
         int yInMap = y - Control.MAP_Y;
-
         // throttle animation để mượt hơn
         frameCounter++;
         if (frameCounter >= ANIMATION_SPEED) {
             frameCounter = 0;
             animateIndex = (animateIndex + 1) % FRAMES_PER_DIRECTION;
         }
-
         if (lv.checkBorder(xInMap / PIXEL, yInMap / PIXEL)) {
             checkBorder();
         } else {
             checkWay(xInMap, yInMap);
         }
-
         // MAP ROWS của bạn (theo ảnh): row0 = DOWN, row1 = LEFT, row2 = RIGHT, row3 = UP
         // directionImage phải là SỐ HÀNG (row index)
         switch (moving) {
@@ -89,6 +84,15 @@ public class Pacman extends GameObject {
             case NON:
                 if (animateIndex != 0) animateIndex--; // dừng: miệng khép
                 break;
+        }
+        if (frameCounter % 5 == 0) { // tránh spam log
+            Log.d("HUNTER", "frame=" + frameCounter +
+                    " x=" + x + " y=" + y +
+                    " relX%PIXEL=" + (xInMap % Control.PIXEL) +
+                    " relY%PIXEL=" + (yInMap % Control.PIXEL) +
+                    " col=" + (xInMap / Control.PIXEL) +
+                    " row=" + (yInMap / Control.PIXEL) +
+                    " dir=" + moving + " desired=" + mode);
         }
     }
     public void checkWay(int xInMap, int yInMap) {
@@ -144,12 +148,10 @@ public class Pacman extends GameObject {
 
         // Safety: tránh OOB / null gây mất hình hoặc crash
         if (index < 0 || index >= image.length) {
-            System.out.println("PacmanDebug: index OOB dir=" + directionImage + " anim=" + animateIndex + " idx=" + index);
             index = 0;
         }
         Bitmap frame = image[index];
         if (frame == null) {
-            System.out.println("PacmanDebug: frame null at index=" + index);
             return;
         }
         canvas.drawBitmap(frame, x + deltaPosition, y + deltaPosition, null);
@@ -160,7 +162,7 @@ public class Pacman extends GameObject {
             for (int j = 0; j < 28; j++) if (lv.checkMap(i, j, 0) || lv.checkMap(i, j, 3)) count++;
         return count;
     }
-    public void setScore(Level lv, Sound sound) {
+    public void setScore(Map lv, Sound sound) {
         int xInMap = x - Control.MAP_X;
         int yInMap = y - Control.MAP_Y;
 

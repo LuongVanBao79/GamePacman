@@ -10,8 +10,8 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Cài đặt"
-        android:textColor="#FFFFFF"
+        android:text="Settings"
+        android:textColor="#FFFF00"
         android:textSize="24sp"
         android:gravity="center"
         android:padding="16dp"
@@ -27,9 +27,9 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="2"
-            android:text="Âm thanh ngắn (Sound Effects)"
+            android:text="Sound Effects"
             android:textColor="#FFFFFF"
-            android:textSize="18sp"
+            android:textSize="16sp"
             android:fontFamily="@font/press_start_2p"/>
 
         <Switch
@@ -50,9 +50,9 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="2"
-            android:text="Nhạc nền (Background Music)"
+            android:text="Background Music"
             android:textColor="#FFFFFF"
-            android:textSize="18sp"
+            android:textSize="16sp"
             android:fontFamily="@font/press_start_2p"/>
 
         <Switch

@@ -5,13 +5,13 @@ import static com.example.pacmanpro.SettingsActivity.KEY_BACKGROUND_MUSIC;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.util.DisplayMetrics;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
@@ -28,7 +28,6 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 
@@ -37,10 +36,10 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
     // constant game
     public static final int SCORE_FOOD = 1000;
     public static final int SPEED_PER_PIXEL_SCARE = 16;
-    public static final int TIME_CHANGE_MODE_MOVE = 50;
-    public static final int TIME_SCARE = 20;
-    public static final int TIME_END_SCARE = 5;
-    public static final int TIME_CHASE = 25;
+    public static final int TIME_CHANGE_MODE_MOVE = 30; // 50
+    public static final int TIME_SCARE = 15; //20
+    public static final int TIME_END_SCARE = 3; // 5
+    public static final int TIME_CHASE = 40; // 25
     public static final int DEFAULT_ROW = 23;
     public static final int DEFAULT_COLUMN = 13;
 
@@ -51,6 +50,7 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
     public static int SPEED = 4;
     public static int SPEED_SCARE = 1;
     public static int SPEED_BACK = 4;
+    public static int HUD_HEIGHT = 120;
     public static int MAP_X = 0;
     public static int MAP_Y = 0;
     public static int MAP_W = 0;
@@ -67,15 +67,15 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
     private Paint paint;
     long timePlay = 0, countDownModeMove = 0;
     private Rect up, down, left, right;
-    private Pacman pacman;
-    private ArrayList<Ghost> ghosts;
+    private Hunter pacman;
+    private ArrayList<Sentinel> ghosts;
     private ArrayList<PowerFood> powerFoods;
     private Food food;
     public Picture picture;
     Sound sound;
     public int soundId = 0;
 
-    private Level level;
+    private Map level;
     private GameThread thread;
     private boolean endgame = false, danger = false, playsoundend = true;
     private boolean nameInputShown = false;
@@ -113,6 +113,50 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
     private static final String PREFS_NAME = "pacman_prefs";
     private static final int TOP_SCORE_COUNT = 5;
 
+    private final StringBuilder sb = new StringBuilder();
+
+//    public Control(GameActivity context, GameMode mode) {
+//        super(context);
+//
+//        DisplayMetrics displayMetrics = new DisplayMetrics();
+//        context.getWindowManager().getDefaultDisplay().getMetrics(displayMetrics);
+//        WIDTH = (displayMetrics.widthPixels / 28) * 28;
+//        HEIGHT = (displayMetrics.heightPixels / 28) * 31;
+//        SPEED_SCARE = (WIDTH / 28) / SPEED_PER_PIXEL_SCARE;
+//        SPEED_BACK = 4 * SPEED_SCARE;
+//        SPEED = 2 * SPEED_SCARE;
+//        PIXEL = SPEED_PER_PIXEL_SCARE * SPEED_SCARE;
+//        MAP_W = PIXEL * 28;
+//        MAP_H = PIXEL * 31;
+//        MAP_X = (WIDTH - MAP_W) / 2;
+//        MAP_Y = (HEIGHT - MAP_H) / 3;
+//        DOT_SIZE = PIXEL / 10 * 3;
+//        POWER_SIZE = PIXEL / 10 * 8;
+//        SIZE_GHOST = PIXEL / 10 * 15;
+//        SIZE_PACMAN = PIXEL;
+//        BTN_SIZE = (HEIGHT - MAP_H - 40) / 6;
+//        BTN_X = (WIDTH / 2 - BTN_SIZE * 3 / 2);
+//        BTN_Y = (MAP_Y + PIXEL * 31 + 10);
+//
+//        gameActivity = context;
+//        this.setFocusable(true);
+//        this.getHolder().addCallback(this);
+//        picture = new Picture(this.getResources());
+//        sound = new Sound(context);
+//        paint = new Paint();
+//
+//        up = new Rect(BTN_X + BTN_SIZE, BTN_Y, BTN_X + 2 * BTN_SIZE, BTN_Y + BTN_SIZE);
+//        down = new Rect(BTN_X + BTN_SIZE, BTN_Y + 2 * BTN_SIZE, BTN_X + 2 * BTN_SIZE, BTN_Y + 3 * BTN_SIZE);
+//        left = new Rect(BTN_X, BTN_Y + BTN_SIZE, BTN_X + BTN_SIZE, BTN_Y + 2 * BTN_SIZE);
+//        right = new Rect(BTN_X + 2 * BTN_SIZE, BTN_Y + BTN_SIZE, BTN_X + 3 * BTN_SIZE, BTN_Y + 2 * BTN_SIZE);
+//
+//        this.gameMode = mode;
+//
+//        Log.d("CONTROL", "PIXEL=" + PIXEL + " MAP_W=" + MAP_W + " MAP_H=" + MAP_H +
+//                " MAP_X=" + MAP_X + " MAP_Y=" + MAP_Y +
+//                " SPEED_SCARE=" + SPEED_SCARE + " SPEED=" + SPEED + " SPEED_BACK=" + SPEED_BACK);
+//    }
+
     public Control(GameActivity context, GameMode mode) {
         super(context);
 
@@ -120,21 +164,31 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
         context.getWindowManager().getDefaultDisplay().getMetrics(displayMetrics);
         WIDTH = (displayMetrics.widthPixels / 28) * 28;
         HEIGHT = (displayMetrics.heightPixels / 28) * 31;
-        SPEED_SCARE = (WIDTH / 28) / SPEED_PER_PIXEL_SCARE;
-        SPEED_BACK = 4 * SPEED_SCARE;
-        SPEED = 2 * SPEED_SCARE;
-        PIXEL = SPEED_PER_PIXEL_SCARE * SPEED_SCARE;
+
+        // Set PIXEL cố định bằng 20
+        PIXEL = 24;
+
+        // Tính toán lại các giá trị dựa trên PIXEL = 20
+        SPEED_SCARE = 2;
+        SPEED_BACK = 6;
+        SPEED = 4;
+
         MAP_W = PIXEL * 28;
         MAP_H = PIXEL * 31;
-        MAP_X = (WIDTH - MAP_W) / 2;
-        MAP_Y = (HEIGHT - MAP_H) / 3;
+        HUD_HEIGHT = 120; // vùng HUD chiếm chỗ phía trên
+        MAP_X = (WIDTH - MAP_W) / 2;   // vẫn căn giữa ngang
+        MAP_Y = HUD_HEIGHT + 40; // map nằm ngay dưới HUD
+
         DOT_SIZE = PIXEL / 10 * 3;
         POWER_SIZE = PIXEL / 10 * 8;
         SIZE_GHOST = PIXEL / 10 * 15;
         SIZE_PACMAN = PIXEL;
         BTN_SIZE = (HEIGHT - MAP_H - 40) / 6;
         BTN_X = (WIDTH / 2 - BTN_SIZE * 3 / 2);
-        BTN_Y = (MAP_Y + PIXEL * 31 + 10);
+//      BTN_Y = (MAP_Y + PIXEL * 31 + 10);
+
+        BTN_Y = MAP_Y + MAP_H + 60; // ép nút luôn ở cuối màn hình
+
 
         gameActivity = context;
         this.setFocusable(true);
@@ -142,6 +196,12 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
         picture = new Picture(this.getResources());
         sound = new Sound(context);
         paint = new Paint();
+        paint.setAntiAlias(true);
+        paint.setTextSize(20);
+        paint.setColor(Color.WHITE);
+
+        Typeface pressStart2P = ResourcesCompat.getFont(getContext(), R.font.press_start_2p);
+        paint.setTypeface(pressStart2P);
 
         up = new Rect(BTN_X + BTN_SIZE, BTN_Y, BTN_X + 2 * BTN_SIZE, BTN_Y + BTN_SIZE);
         down = new Rect(BTN_X + BTN_SIZE, BTN_Y + 2 * BTN_SIZE, BTN_X + 2 * BTN_SIZE, BTN_Y + 3 * BTN_SIZE);
@@ -149,6 +209,10 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
         right = new Rect(BTN_X + 2 * BTN_SIZE, BTN_Y + BTN_SIZE, BTN_X + 3 * BTN_SIZE, BTN_Y + 2 * BTN_SIZE);
 
         this.gameMode = mode;
+
+        Log.d("CONTROL", "PIXEL=" + PIXEL + " MAP_W=" + MAP_W + " MAP_H=" + MAP_H +
+                " MAP_X=" + MAP_X + " MAP_Y=" + MAP_Y +
+                " SPEED_SCARE=" + SPEED_SCARE + " SPEED=" + SPEED + " SPEED_BACK=" + SPEED_BACK);
     }
 
     public static void registerEatenDot(int row, int col) {
@@ -159,7 +223,7 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
 
     public void resetPosition() {
         int i = 0;
-        for (Ghost gh : ghosts) {
+        for (Sentinel gh : ghosts) {
             gh.setPosition(Control.MAP_X + (12 + i) * PIXEL, Control.MAP_Y + 13 * PIXEL);
             gh.resetState();
             i++;
@@ -167,14 +231,11 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
         pacman.setposition(Control.MAP_X + 13 * PIXEL, Control.MAP_Y + 23 * PIXEL);
     }
 
-    public void setModeMove(Ghost.ModeMove modeMove) {
+    public void setModeMove(Sentinel.ModeMove modeMove) {
         System.out.println("Control.setModeMove ..." + modeMove);
-        for (Ghost gh : ghosts) {
+        for (Sentinel gh : ghosts) {
             gh.setModeMove(modeMove);
         }
-    }
-
-    public void updateModeMove() {
     }
 
     public void updatePerSecond() {
@@ -195,23 +256,22 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
             }
         }
 
-        Ghost.ModeMove mode = getGhostModeMove();
-        if (mode == Ghost.ModeMove.CHASE) {
+        Sentinel.ModeMove mode = getGhostModeMove();
+        if (mode == Sentinel.ModeMove.CHASE) {
             countDownModeMove--;
             if (countDownModeMove == 0) {
-                setModeMove(Ghost.ModeMove.SCATTER);
+                setModeMove(Sentinel.ModeMove.SCATTER);
             }
-        } else if (mode != Ghost.ModeMove.BACK &&
-                mode != Ghost.ModeMove.SCARE &&
+        } else if (mode != Sentinel.ModeMove.BACK &&
+                mode != Sentinel.ModeMove.SCARE &&
                 timePlay % TIME_CHANGE_MODE_MOVE == 0) {
-            setModeMove(Ghost.ModeMove.CHASE);
+            setModeMove(Sentinel.ModeMove.CHASE);
             countDownModeMove = TIME_CHASE;
         }
     }
 
     public void update() {
         if (!endgame) {
-            updateModeMove();
             pacman.move();
             pacman.setScore(level, sound);
 
@@ -228,7 +288,7 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
                 }
             }
 
-            for (Ghost gh : ghosts) {
+            for (Sentinel gh : ghosts) {
                 gh.update();
             }
 
@@ -272,21 +332,21 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
         paint.setColor(Color.WHITE);
         picture.drawBackground(canvas);
 
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(Color.YELLOW);
+
         for (int y = 0; y < 31; y++) {
             for (int x = 0; x < 28; x++) {
                 if (level.checkMap(y, x, 0) || level.checkMap(y, x, 3)) {
                     float cx = MAP_X + x * PIXEL + PIXEL / 2f;
                     float cy = MAP_Y + y * PIXEL + PIXEL / 2f;
-                    canvas.drawRect(
-                            cx - DOT_SIZE / 2f,
-                            cy - DOT_SIZE / 2f,
-                            cx + DOT_SIZE / 2f,
-                            cy + DOT_SIZE / 2f,
-                            paint
-                    );
+                    float radius = DOT_SIZE / 2f;
+
+                    canvas.drawCircle(cx, cy, radius, paint);
                 }
             }
         }
+
 
         paint.setColor(Color.rgb(100, 100, 100));
         canvas.drawRect(up, paint);
@@ -294,72 +354,128 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
         canvas.drawRect(left, paint);
         canvas.drawRect(right, paint);
 
-        Typeface pressStart2P = ResourcesCompat.getFont(getContext(), R.font.press_start_2p);
-        paint.setTypeface(pressStart2P);
+
         paint.setColor(Color.WHITE);
         paint.setTextSize(20);
 
+//        if (gameMode == GameMode.CLASSIC) {
+//            for (int i = 0; i < pacman.live; i++) {
+//                canvas.drawBitmap(pacman.image[2],
+//                        WIDTH - MAP_X - (i + 1) * (SIZE_PACMAN + 10),
+//                        (int) (WIDTH * 0.3) + SIZE_PACMAN, null);
+//            }
+//            canvas.drawText("Time: " + timePlay, MAP_X, (int) (WIDTH * 0.3), paint);
+//        } else if (gameMode == GameMode.TIME) {
+//            int remainTime = (int) Math.max(0, timeLimit - timePlay);
+//            canvas.drawText("Time: " + remainTime, MAP_X, (int) (WIDTH * 0.3), paint);
+//            for (int i = 0; i < pacman.live; i++) {
+//                canvas.drawBitmap(pacman.image[2],
+//                        WIDTH - MAP_X - (i + 1) * (SIZE_PACMAN + 10),
+//                        (int) (WIDTH * 0.3) + SIZE_PACMAN, null);
+//            }
+//        } else if (gameMode == GameMode.DELAY) {
+//            int remainTime = (int) Math.max(0, timeLimit - timePlay);
+//            canvas.drawText("Time: " + remainTime, MAP_X, (int) (WIDTH * 0.3), paint);
+//            canvas.drawText("Mạng: ∞",
+//                    WIDTH - MAP_X - 200, (int) (WIDTH * 0.3) + 40, paint);
+//        }
+//
+//        canvas.drawText("Score: " + pacman.score, MAP_X, (int) (WIDTH * 0.3) + 60, paint);
+//
+//        Sentinel.ModeMove mode = getGhostModeMove();
+//        if (mode != Sentinel.ModeMove.SCATTER) {
+//            paint.setColor(mode == Sentinel.ModeMove.CHASE
+//                    ? Color.RED : mode == Sentinel.ModeMove.SCARE
+//                    ? Color.BLUE : Color.GREEN);
+//        } else {
+//            paint.setColor(Color.GRAY);
+//        }
+//        canvas.drawText(getGhostModeMove().toString(),
+//                WIDTH - MAP_X - 160, (int) (WIDTH * 0.3), paint);
+
+        // Tính vị trí cơ bản cho HUD sát trên cùng màn hình
+        int hudBaseY = 40;  // HUD cách mép trên màn hình
+
+// Reset StringBuilder trước khi dùng
+        sb.setLength(0);
+
         if (gameMode == GameMode.CLASSIC) {
+            // Time góc trái
+            sb.append("Time: ").append(timePlay);
+            canvas.drawText(sb.toString(), MAP_X, hudBaseY, paint);
+
+            // Vẽ mạng Pacman góc phải
             for (int i = 0; i < pacman.live; i++) {
                 canvas.drawBitmap(pacman.image[2],
                         WIDTH - MAP_X - (i + 1) * (SIZE_PACMAN + 10),
-                        (int) (WIDTH * 0.3) + SIZE_PACMAN, null);
+                        hudBaseY + SIZE_PACMAN / 2, null);
             }
-            canvas.drawText("Time: " + timePlay, MAP_X, (int) (WIDTH * 0.3), paint);
+
         } else if (gameMode == GameMode.TIME) {
             int remainTime = (int) Math.max(0, timeLimit - timePlay);
-            canvas.drawText("Time: " + remainTime, MAP_X, (int) (WIDTH * 0.3), paint);
+            sb.append("Time: ").append(remainTime);
+            canvas.drawText(sb.toString(), MAP_X, hudBaseY, paint);
+
             for (int i = 0; i < pacman.live; i++) {
                 canvas.drawBitmap(pacman.image[2],
                         WIDTH - MAP_X - (i + 1) * (SIZE_PACMAN + 10),
-                        (int) (WIDTH * 0.3) + SIZE_PACMAN, null);
+                        hudBaseY + SIZE_PACMAN / 2, null);
             }
+
         } else if (gameMode == GameMode.DELAY) {
             int remainTime = (int) Math.max(0, timeLimit - timePlay);
-            canvas.drawText("Time: " + remainTime, MAP_X, (int) (WIDTH * 0.3), paint);
-            canvas.drawText("Mạng: ∞",
-                    WIDTH - MAP_X - 200, (int) (WIDTH * 0.3) + 40, paint);
+            sb.append("Time: ").append(remainTime);
+            canvas.drawText(sb.toString(), MAP_X, hudBaseY, paint);
+
+            sb.setLength(0);
+            sb.append("Mạng: ∞");
+            canvas.drawText(sb.toString(),
+                    WIDTH - MAP_X - 200, hudBaseY + 40, paint);
         }
 
-        canvas.drawText("Score: " + pacman.score, MAP_X, (int) (WIDTH * 0.3) + 60, paint);
+// Score nằm ngay dưới Time
+        sb.setLength(0);
+        sb.append("Score: ").append(pacman.score);
+        canvas.drawText(sb.toString(), MAP_X, hudBaseY + 40, paint);
 
-        Ghost.ModeMove mode = getGhostModeMove();
-        if (mode != Ghost.ModeMove.SCATTER) {
-            paint.setColor(mode == Ghost.ModeMove.CHASE
-                    ? Color.RED : mode == Ghost.ModeMove.SCARE
+// Ghost mode góc phải
+        Sentinel.ModeMove mode = getGhostModeMove();
+        if (mode != Sentinel.ModeMove.SCATTER) {
+            paint.setColor(mode == Sentinel.ModeMove.CHASE
+                    ? Color.RED : mode == Sentinel.ModeMove.SCARE
                     ? Color.BLUE : Color.GREEN);
         } else {
             paint.setColor(Color.GRAY);
         }
-        canvas.drawText(getGhostModeMove().toString(),
-                WIDTH - MAP_X - 160, (int) (WIDTH * 0.3), paint);
+        canvas.drawText(mode.toString(),
+                WIDTH - MAP_X - 160, hudBaseY, paint);
+
 
         paint.setColor(Color.WHITE);
-        paint.setTypeface(pressStart2P);
+//        paint.setTypeface(pressStart2P);
         for (PowerFood powerFood : powerFoods) {
             powerFood.draw(canvas);
         }
 
         pacman.draw(canvas);
         food.draw(canvas);
-        for (Ghost gs : ghosts) {
+        for (Sentinel gs : ghosts) {
             gs.draw(canvas);
         }
 
         paint.setColor(Color.WHITE);
-        paint.setTypeface(pressStart2P);
+//        paint.setTypeface(pressStart2P);
 
         if (endgame) {
-            sound.stop(soundId);
 
-            // Vẽ giao diện kết thúc trước
+            sound.stop(soundId);
             canvas.drawColor(Color.BLACK);
 
             int centerX = WIDTH / 2;
             int centerY = HEIGHT / 2;
 
             paint.setTextAlign(Paint.Align.CENTER);
-            paint.setTypeface(pressStart2P);
+//            paint.setTypeface(pressStart2P);
             paint.setTextSize(60);
 
             if (pacman.live == 0 && gameMode != GameMode.DELAY) {
@@ -430,11 +546,14 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
                 if (x >= startX + buttonSize + spacing &&
                         x <= startX + 2 * buttonSize + spacing &&
                         y >= buttonY && y <= buttonY + buttonSize) {
+
                     Intent intent = new Intent(gameActivity, MainActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                     gameActivity.startActivity(intent);
                     gameActivity.finish();
                     return true;
                 }
+
 
                 if (x >= startX + 2 * (buttonSize + spacing) &&
                         x <= startX + 3 * buttonSize + 2 * spacing &&
@@ -449,19 +568,19 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
             }
 
             if (up.contains(x, y)) {
-                pacman.setModeMove(Pacman.ModeMove.UP);
+                pacman.setModeMove(Hunter.ModeMove.UP);
                 return true;
             }
             if (down.contains(x, y)) {
-                pacman.setModeMove(Pacman.ModeMove.DOWN);
+                pacman.setModeMove(Hunter.ModeMove.DOWN);
                 return true;
             }
             if (left.contains(x, y)) {
-                pacman.setModeMove(Pacman.ModeMove.LEFT);
+                pacman.setModeMove(Hunter.ModeMove.LEFT);
                 return true;
             }
             if (right.contains(x, y)) {
-                pacman.setModeMove(Pacman.ModeMove.RIGHT);
+                pacman.setModeMove(Hunter.ModeMove.RIGHT);
                 return true;
             }
         }
@@ -469,32 +588,32 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
     }
 
     public boolean checkPower() {
-        for (Ghost gh : ghosts) {
-            if (gh.modemove == Ghost.ModeMove.SCARE)
+        for (Sentinel gh : ghosts) {
+            if (gh.modemove == Sentinel.ModeMove.SCARE)
                 return true;
         }
         return false;
     }
 
-    public Ghost.ModeMove getGhostModeMove() {
+    public Sentinel.ModeMove getGhostModeMove() {
         boolean scare = false;
         boolean scatter = false;
-        for (Ghost gh : ghosts) {
-            if (gh.modemove == Ghost.ModeMove.CHASE)
-                return Ghost.ModeMove.CHASE;
-            if (gh.modemove == Ghost.ModeMove.SCARE)
+        for (Sentinel gh : ghosts) {
+            if (gh.modemove == Sentinel.ModeMove.CHASE)
+                return Sentinel.ModeMove.CHASE;
+            if (gh.modemove == Sentinel.ModeMove.SCARE)
                 scare = true;
-            if (gh.modemove == Ghost.ModeMove.SCATTER)
+            if (gh.modemove == Sentinel.ModeMove.SCATTER)
                 scatter = true;
         }
-        if (scare) return Ghost.ModeMove.SCARE;
-        if (scatter) return Ghost.ModeMove.SCATTER;
-        return Ghost.ModeMove.NORMAL;
+        if (scare) return Sentinel.ModeMove.SCARE;
+        if (scatter) return Sentinel.ModeMove.SCATTER;
+        return Sentinel.ModeMove.NORMAL;
     }
 
     public boolean checkChase() {
-        for (Ghost gh : ghosts) {
-            if (gh.modemove == Ghost.ModeMove.CHASE)
+        for (Sentinel gh : ghosts) {
+            if (gh.modemove == Sentinel.ModeMove.CHASE)
                 return true;
         }
         return false;
@@ -512,21 +631,21 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
 
     public void init(SurfaceHolder holder) {
         picture = new Picture(this.getResources());
-        level = new Level();
+        level = new Map();
         endgame = false;
         danger = false;
         playsoundend = true;
         nameInputShown = false; // Reset khi khởi tạo game mới
         timePlay = 0;
 
-        pacman = new Pacman(picture.pacman);
+        pacman = new Hunter(picture.pacman);
         ghosts = new ArrayList<>();
         sound.play(sound.intermission);
         soundId = sound.playSoundBackground(sound.siren);
 
         int[] a = {1, 1, 1, 29, 26, 1, 26, 29};
         for (int i = 0; i < 4; i++) {
-            Ghost gh0 = new Ghost(this, (12 + i), 14, a[i * 2], a[i * 2 + 1]);
+            Sentinel gh0 = new Sentinel(this, (12 + i), 14, a[i * 2], a[i * 2 + 1]);
             ghosts.add(gh0);
         }
 
@@ -575,7 +694,7 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
         pauseGame();
     }
 
-    public Pacman getPacman() {
+    public Hunter getPacman() {
         return pacman;
     }
 
@@ -591,7 +710,7 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
         return powerFoods;
     }
 
-    public Level getLevel() {
+    public Map getLevel() {
         return level;
     }
 
@@ -651,42 +770,41 @@ public class Control extends SurfaceView implements SurfaceHolder.Callback {
         TextView title = dialogView.findViewById(R.id.dialogTitle);
         TextView message = dialogView.findViewById(R.id.dialogMessage);
         EditText input = dialogView.findViewById(R.id.nameInput);
+        Button btnSave = dialogView.findViewById(R.id.btnSave);
+        Button btnCancel = dialogView.findViewById(R.id.btnCancel);
 
         Typeface pressStart2P = ResourcesCompat.getFont(gameActivity, R.font.press_start_2p);
         title.setTypeface(pressStart2P);
         message.setTypeface(pressStart2P);
         input.setTypeface(pressStart2P);
+        btnSave.setTypeface(pressStart2P);
+        btnCancel.setTypeface(pressStart2P);
 
-        // Cập nhật điểm vào message
-        message.setText("Bạn đã đạt " + score + " điểm.\nVui lòng nhập tên của bạn:");
+        // Cập nhật điểm hiển thị
+        message.setText("BẠN ĐÃ ĐẠT " + score + " ĐIỂM!\nNHẬP TÊN CỦA BẠN:");
 
         AlertDialog dialog = new AlertDialog.Builder(gameActivity)
                 .setView(dialogView)
                 .setCancelable(false)
-                .setPositiveButton("LƯU", (d, which) -> {
-                    String name = input.getText().toString().trim();
-                    if (name.isEmpty()) name = "Người chơi";
-                    updateHighScores(score, name, mode);
-                })
-                .setNegativeButton("HỦY", (d, which) -> {
-                    updateHighScores(score, "Người chơi", mode);
-                })
                 .create();
 
         dialog.show();
+        dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
 
-        // Áp dụng font cho nút sau khi dialog hiển thị
-        Button positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        Button negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
-        if (positiveButton != null) {
-            positiveButton.setTypeface(pressStart2P);
-            positiveButton.setTextSize(10);
-        }
-        if (negativeButton != null) {
-            negativeButton.setTypeface(pressStart2P);
-            negativeButton.setTextSize(10);
-        }
+        // Sự kiện nút
+        btnSave.setOnClickListener(v -> {
+            String name = input.getText().toString().trim();
+            if (name.isEmpty()) name = "NGƯỜI CHƠI";
+            updateHighScores(score, name, mode);
+            dialog.dismiss();
+        });
+
+        btnCancel.setOnClickListener(v -> {
+            updateHighScores(score, "NGƯỜI CHƠI", mode);
+            dialog.dismiss();
+        });
     }
+
 
 
 

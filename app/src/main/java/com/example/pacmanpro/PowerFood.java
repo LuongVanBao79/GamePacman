@@ -94,7 +94,7 @@ public class PowerFood extends Food {
     public void update() {
         Rect rect = new Rect(pacman.x, pacman.y, pacman.x + Control.SIZE_PACMAN, pacman.y + Control.SIZE_PACMAN);
         if (rect.contains(x,y)) {
-            control.setModeMove(Ghost.ModeMove.SCARE);
+            control.setModeMove(Sentinel.ModeMove.SCARE);
 
             control.getSound().stop(control.soundId);
             control.soundId = control.getSound().playSoundBackground(control.getSound().pac6);
